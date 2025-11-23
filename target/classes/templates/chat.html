@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Application</title>
+    <link rel="stylesheet" th:href="@{/css/chat.css}">
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="user-profile">
+                    <div class="avatar" th:text="${currentUser.displayName.substring(0,1).toUpperCase()}">A</div>
+                    <div class="user-info">
+                        <h3 th:text="${currentUser.displayName}">User Name</h3>
+                        <span class="status online">Online</span>
+                    </div>
+                </div>
+                <button class="btn-logout" onclick="logout()">Logout</button>
+            </div>
+
+            <div class="search-box">
+                <input type="text" placeholder="Search conversations..." id="searchConversations">
+            </div>
+
+            <div class="new-chat-section">
+                <button class="btn-new-chat" onclick="showNewChatModal()">+ New Chat</button>
+            </div>
+
+            <div class="conversations-list" id="conversationsList">
+                <div th:each="conv : ${conversations}" 
+                     class="conversation-item"
+                     th:classappend="${activeConversationId != null && activeConversationId == conv.id} ? 'active' : ''"
+                     th:onclick="'openConversation(' + ${conv.id} + ')'">
+                    <div class="conversation-avatar" 
+                         th:text="${conv.type.name() == 'DIRECT' ? 
+                                   (conv.participants[0].user.id == currentUser.id ? 
+                                    conv.participants[1].user.displayName.substring(0,1).toUpperCase() : 
+                                    conv.participants[0].user.displayName.substring(0,1).toUpperCase()) : 
+                                   conv.name.substring(0,1).toUpperCase()}">A</div>
+                    <div class="conversation-info">
+                        <h4 th:text="${conv.type.name() == 'DIRECT' ? 
+                                      (conv.participants[0].user.id == currentUser.id ? 
+                                       conv.participants[1].user.displayName : 
+                                       conv.participants[0].user.displayName) : 
+                                      conv.name}">Conversation Name</h4>
+                        <p class="last-message">Click to start chatting</p>
+                    </div>
+                    <div class="conversation-meta">
+                        <span class="time" th:text="${conv.lastMessageAt != null ? 
+                                                     #temporals.format(conv.lastMessageAt, 'HH:mm') : ''}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="chat-area" id="chatArea">
+            <div class="no-chat-selected" id="noChatSelected">
+                <div class="no-chat-icon">💬</div>
+                <h2>Welcome to Chat Application</h2>
+                <p>Select a conversation or start a new chat</p>
+            </div>
+
+            <div class="active-chat" id="activeChat" style="display: none;">
+                <div class="chat-header" id="chatHeader">
+                    <div class="chat-header-info">
+                        <div class="avatar" id="chatHeaderAvatar">A</div>
+                        <div>
+                            <h3 id="chatHeaderName">Chat Name</h3>
+                            <span class="status" id="chatHeaderStatus">Online</span>
+                        </div>
+                    </div>
+                    <div class="chat-header-actions">
+                        <button class="btn-icon" title="Search">🔍</button>
+                        <button class="btn-icon" title="More">⋮</button>
+                    </div>
+                </div>
+
+                <div class="messages-container" id="messagesContainer">
+                    <!-- Messages will be loaded here -->
+                </div>
+
+                <div class="typing-indicator" id="typingIndicator" style="display: none;">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+
+                <div class="chat-input-area">
+                    <button class="btn-icon" title="Attach">📎</button>
+                    <input type="text" 
+                           id="messageInput" 
+                           placeholder="Type a message..." 
+                           onkeypress="handleMessageInput(event)">
+                    <button class="btn-send" onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Chat Modal -->
+    <div class="modal" id="newChatModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Start New Chat</h2>
+                <button class="btn-close" onclick="closeNewChatModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="searchUsers" placeholder="Search users..." oninput="filterUsers()">
+                <div class="users-list" id="usersList">
+                    <div th:each="user : ${users}" 
+                         class="user-item" 
+                         th:onclick="'startDirectChat(' + ${user.id} + ')'">
+                        <div class="avatar" th:text="${user.displayName.substring(0,1).toUpperCase()}">U</div>
+                        <div class="user-info">
+                            <h4 th:text="${user.displayName}">User Name</h4>
+                            <p th:text="${user.email}">user@example.com</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden data for JavaScript -->
+    <input type="hidden" id="currentUserId" th:value="${currentUser.id}">
+    <input type="hidden" id="currentUserName" th:value="${currentUser.displayName}">
+    <input type="hidden" id="activeConversationId" th:value="${activeConversationId}">
+    <input type="hidden" id="csrfToken" th:value="${_csrf.token}">
+    <input type="hidden" id="csrfHeader" th:value="${_csrf.headerName}">
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <script th:src="@{/js/chat.js}"></script>
+</body>
+</html>
